@@ -20,7 +20,7 @@ export function handleUrlScheme(_: number, url: string): void {
   const action = parts.slice(1).join('/');
 
   if (context === 'manager') {
-    openExtensionManagerPopup(action);
+    openExtensionManagerPopup(action || null);
   }
 
   if (context === 'extension' && action !== '') {
