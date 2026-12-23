@@ -2,7 +2,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Extension } from '@extension/Extension';
 import { showContextMenu } from '@steambrew/client';
-import { RuntimeEvaluate } from 'chrome/ChromePageManager';
+import { watchPopupSize } from 'chrome/popupSize';
 import { BrowserView } from 'components/BrowserView';
 import { ExtensionAction } from 'components/ExtensionAction';
 import { overrideContextMenuCancel } from 'contextMenuOveride';
@@ -50,52 +50,17 @@ export function ExtensionButton({ extension }: { readonly extension: Extension }
     focusHasBeenSetRef.current = true;
   }
 
-  async function onBrowserViewCreated(sessionId: string): Promise<void> {
-    const newSize = await RuntimeEvaluate(sessionId, async (): Promise<Size> => {
-      function getSize(): Size {
-        const allElemPos = [];
-        for (const elem of document.body.children) {
-          if (!elem.checkVisibility()) continue;
-          const rect = elem.getBoundingClientRect();
-          allElemPos.push({
-            top: rect.top,
-            left: rect.left,
-            right: rect.right,
-            bottom: rect.bottom,
-            outerHTML: elem.outerHTML,
-          });
-        }
-        let minTop = -1;
-        let minLeft = -1;
-        let maxRight = 0;
-        let maxBottom = 0;
-        for (const rect of allElemPos) {
-          if (minLeft === -1 || rect.left < minLeft) minLeft = rect.left;
-          if (minTop === -1 || rect.top < minTop) minTop = rect.top;
-          if (rect.right > maxRight) maxRight = rect.right;
-          if (rect.bottom > maxBottom) maxBottom = rect.bottom;
-        }
+  function onBrowserViewCreated(sessionId: string): void {
+    const contextMenu = popupContextMenuRef.current;
+    if (contextMenu === undefined) return;
 
-        return { width: Math.ceil(maxRight - minLeft), height: Math.ceil(maxBottom - minTop) };
-      }
-
-      return new Promise((resolve) => {
-        if (document.readyState === 'complete') {
-          resolve(getSize());
-        } else {
-          document.addEventListener(
-            'DOMContentLoaded',
-            () => {
-              resolve(getSize());
-            },
-            { once: true },
-          );
-        }
-      });
-    });
-
-    console.log('Calculated size:', newSize);
-    resizeCallbackRef.current?.(newSize);
+    watchPopupSize(
+      sessionId,
+      () => popupContextMenuRef.current === contextMenu,
+      (size) => {
+        resizeCallbackRef.current?.(size);
+      },
+    );
   }
 
   function onBrowserViewClosed(): void {

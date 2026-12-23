@@ -1,6 +1,9 @@
 import { ChromeDevToolsProtocol } from '@steambrew/client';
 import { mainWindow, uniqueId } from 'shared';
 
+/** Millennium drops requests after 30 seconds, so evaluations that wait for something must return before that */
+export const MAX_EVALUATION_MS = 20_000;
+
 export type JsonPrimitive = string | number | boolean | null | undefined | void;
 
 type NonSerializable =
