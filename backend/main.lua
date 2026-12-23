@@ -156,6 +156,13 @@ function CheckIfInternalExtensionIsInstalled()
     local status_result = install_extension.check_status()
     local status = json.decode(status_result)
 
+    if status and status.restarting then
+        -- Steam is being killed after a cleanup. Don't start writing preferences
+        -- again now, the next launch will reinstall the helper extension.
+        logger:info("Steam is restarting, postponing helper extension installation")
+        return true
+    end
+
     if status and status.installed then
         if install_state.installAttempted then
             logger:info("Clearing previous install attempt flag")

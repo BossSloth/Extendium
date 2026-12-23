@@ -85,6 +85,7 @@ If everything goes fully wrong (e.g. an extension breaks the client and you can'
 Don't worry, almost nothing is saved in these files, only extension settings and some browser state. If you want to be sure, back them up first.
 
 - **Windows**: `%localappdata%\Steam\htmlcache\Default`
+- **macOS**: `~/Library/Application Support/Steam/config/htmlcache/Default`
 - **Linux**: `~/.steam/steam/config/htmlcache/Default`
 
 After deleting these files, boot up Steam.
@@ -123,9 +124,14 @@ Follow the [Manual Extension Installation](#manual-extension-installation) steps
 
 - **Windows (Millennium < 3.0)**: `<Steam folder>/plugins/extendium/fake-header-extension`
 - **Windows (Millennium >= 3.0)**: `<Steam folder>/millennium/plugins/extendium/fake-header-extension`
+- **macOS**: `~/Library/Application Support/Millennium/plugins/extendium/fake-header-extension`
 - **Linux**: `~/.local/share/millennium/plugins/extendium/fake-header-extension`
 
 After loading it, restart Steam to make sure Extendium picks it up.
+
+If you previously selected **Ignore and don't show again**, close Steam, delete
+`install-state.json` from the `extendium` plugin directory listed above, and
+relaunch Steam to let Extendium retry the helper installation.
 
 ## Known Limitations
 
