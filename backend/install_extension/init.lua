@@ -97,9 +97,14 @@ local function kill_steam_webhelper()
         local msg = "Steam has been closed to complete the Extendium plugin installation.     Please restart Steam."
         sys_utils.exec('start "" powershell -WindowStyle Hidden -Command "taskkill /F /IM steamwebhelper.exe; taskkill /F /IM steam.exe; Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show(\'' .. msg .. '\', \'Steam restart required - extendium\', [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Warning)"')
     elseif config.is_macos() then
-        -- Run detached because utils.exec uses a blocking pipe. The bracketed
-        -- helper pattern cannot match this shell command itself.
-        sys_utils.exec([[( /bin/sleep 1; /usr/bin/pkill -KILL -f '/[S]team Helper.app/Contents/MacOS/Steam Helper'; /usr/bin/pkill -KILL -x steam_osx; /usr/bin/osascript -e 'display dialog "Steam has been closed to complete the Extendium plugin installation. Relaunch it using your normal Millennium launcher." with title "Steam restart required - Extendium" buttons {"OK"} default button "OK" with icon caution' ) </dev/null >/dev/null 2>&1 &]])
+        -- Kill the browser synchronously: once this returns, Chromium can no longer
+        -- flush its in-memory preferences over the files we just wrote. The
+        -- bracketed pattern cannot match the shell running this command.
+        local kill_helpers = "/usr/bin/pkill -KILL -f '/[S]team Helper.app/Contents/MacOS/Steam Helper'"
+        sys_utils.exec(kill_helpers)
+        -- The rest is detached because it takes down our own parent process. Kill the
+        -- helpers again in case Steam respawned one in the meantime.
+        sys_utils.exec("( /usr/bin/pkill -KILL -x steam_osx; " .. kill_helpers .. [[; /usr/bin/osascript -e 'display dialog "Steam has been closed to complete the Extendium plugin installation. Please reopen Steam." with title "Steam restart required - Extendium" buttons {"OK"} default button "OK" with icon caution' ) </dev/null >/dev/null 2>&1 &]])
     elseif config.is_linux() then
         sys_utils.exec('sleep 1 && pkill -KILL -f steam')
         local msg = "Steam has been closed to complete the Extendium plugin installation.\\nPlease restart Steam."
@@ -411,6 +416,7 @@ function M.check_status()
     end
 
     local installed = false
+    local restarting = false
     local needs_cleanup = false
     local prefs_settings = get_extension_settings(prefs, keys.extensionId)
     local secure_settings = get_extension_settings(secure_prefs, keys.extensionId)
@@ -494,12 +500,14 @@ function M.check_status()
 
         kill_steam_webhelper()
         installed = false
+        restarting = true
     end
 
     logger:info("[check_status] Installation status: " .. (installed and "installed" or "not installed"))
 
     return json.encode({
         installed = installed,
+        restarting = restarting,
         extensionId = keys.extensionId
     })
 end

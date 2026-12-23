@@ -211,16 +211,14 @@ function getWindowsSid(): string {
 function getMacDeviceId(): string {
   if (platform() !== 'darwin') return '';
   try {
-    const output = execFileSync(
-      '/usr/sbin/ioreg',
-      ['-rd1', '-c', 'IOPlatformExpertDevice'],
-      { encoding: 'utf-8' },
-    );
+    const output = execFileSync('/usr/sbin/ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'], { encoding: 'utf-8' });
     const deviceId = output.match(/"IOPlatformUUID"\s*=\s*"([^"]+)"/)?.[1] ?? '';
     if (/^[\dA-Fa-f]{8}(?:-[\dA-Fa-f]{4}){3}-[\dA-Fa-f]{12}$/.test(deviceId)) {
       return deviceId;
     }
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
   return '';
 }
 
@@ -264,9 +262,7 @@ export function canonicalizeForHmac(value: unknown): unknown {
 
 export function stringifyForHmac(value: unknown): string {
   const cleaned = removeEmptyChildren(value);
-  return (JSON.stringify(canonicalizeForHmac(cleaned)) ?? 'null')
-    .replace(/</g, '\\u003C')
-    .replace(/\\u2122/g, '™');
+  return (JSON.stringify(canonicalizeForHmac(cleaned)) ?? 'null').replace(/</g, '\\u003C').replace(/\\u2122/g, '™');
 }
 
 export function computeMac(seed: Buffer, deviceId: string, jsonPath: string, value: unknown): string {
@@ -282,7 +278,10 @@ export function computeSuperMac(seed: Buffer, deviceId: string, macs: unknown): 
   return hmac.digest('hex').toUpperCase();
 }
 
-interface HmacContext { seed: Buffer; deviceId: string }
+interface HmacContext {
+  seed: Buffer;
+  deviceId: string;
+}
 
 function initializeHmacContext(): HmacContext | null {
   let deviceId = '';
@@ -396,7 +395,10 @@ function main() {
 
   // Parse every existing file before writing either one. This avoids replacing
   // malformed browser state or leaving a partial installation.
-  for (const [filePath, isSecure] of [[preferencesFile, false], [securePreferencesFile, true]] as const) {
+  for (const [filePath, isSecure] of [
+    [preferencesFile, false],
+    [securePreferencesFile, true],
+  ] as const) {
     if (!existsSync(filePath)) {
       if (isSecure) {
         if (isMacOS) {
@@ -437,7 +439,12 @@ function main() {
       if (!prefs.protection.macs.extensions.settings) prefs.protection.macs.extensions.settings = {};
       if (!prefs.protection.macs.extensions.ui) prefs.protection.macs.extensions.ui = {};
 
-      const extMac = computeMac(hmacContext.seed, hmacContext.deviceId, `extensions.settings.${extensionId}`, extensionSettings);
+      const extMac = computeMac(
+        hmacContext.seed,
+        hmacContext.deviceId,
+        `extensions.settings.${extensionId}`,
+        extensionSettings,
+      );
       prefs.protection.macs.extensions.settings[extensionId] = extMac;
 
       const devModeMac = computeMac(hmacContext.seed, hmacContext.deviceId, 'extensions.ui.developer_mode', true);
@@ -460,17 +467,18 @@ function main() {
   }
 
   if (isWindows) {
-    execSync('taskkill /F /IM steamwebhelper.exe')
+    execSync('taskkill /F /IM steamwebhelper.exe');
   } else if (isMacOS) {
     try {
-      execFileSync(
-        '/usr/bin/pkill',
-        ['-KILL', '-f', '/Steam Helper.app/Contents/MacOS/Steam Helper'],
-      );
-    } catch { /* Steam helpers may already be closed */ }
+      execFileSync('/usr/bin/pkill', ['-KILL', '-f', '/Steam Helper.app/Contents/MacOS/Steam Helper']);
+    } catch {
+      /* Steam helpers may already be closed */
+    }
     try {
       execFileSync('/usr/bin/pkill', ['-KILL', '-x', 'steam_osx']);
-    } catch { /* Steam may already be closed */ }
+    } catch {
+      /* Steam may already be closed */
+    }
   } else {
     execSync('pkill -f steamwebhelper');
   }

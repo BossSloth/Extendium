@@ -1,24 +1,15 @@
 import { describe, expect, test } from 'bun:test';
 
-import {
-  computeMac,
-  computeSuperMac,
-  stringifyForHmac,
-} from './install-to-steam';
+import { computeMac, computeSuperMac, stringifyForHmac } from './install-to-steam';
 
 const DEVICE_ID = '00000000-0000-0000-0000-000000000000';
 const EMPTY_SEED = Buffer.alloc(0);
 
 describe('Chromium tracked-preference HMACs', () => {
   test('matches the macOS developer-mode golden vector', () => {
-    expect(
-      computeMac(
-        EMPTY_SEED,
-        DEVICE_ID,
-        'extensions.ui.developer_mode',
-        true,
-      ),
-    ).toBe('2B2D34E187226094146FC0EB125FAF64089DDCA8911747FB65602EAF965672A9');
+    expect(computeMac(EMPTY_SEED, DEVICE_ID, 'extensions.ui.developer_mode', true)).toBe(
+      '2B2D34E187226094146FC0EB125FAF64089DDCA8911747FB65602EAF965672A9',
+    );
   });
 
   test('sorts keys, escapes less-than signs, and removes empty children', () => {
@@ -33,9 +24,7 @@ describe('Chromium tracked-preference HMACs', () => {
       z: { value: '<all_urls>', empty: {} },
     };
 
-    expect(stringifyForHmac(first)).toBe(
-      '{"a":true,"path":"/Users/test/extension","z":{"value":"\\u003Call_urls>"}}',
-    );
+    expect(stringifyForHmac(first)).toBe('{"a":true,"path":"/Users/test/extension","z":{"value":"\\u003Call_urls>"}}');
     expect(stringifyForHmac(second)).toBe(stringifyForHmac(first));
   });
 
@@ -48,14 +37,9 @@ describe('Chromium tracked-preference HMACs', () => {
     expect(stringifyForHmac(value)).toBe(
       '{"matches":["https://store.steampowered.com/"],"path":"/Users/test/extension"}',
     );
-    expect(
-      computeMac(
-        EMPTY_SEED,
-        DEVICE_ID,
-        'extensions.settings.test',
-        value,
-      ),
-    ).toBe('52104A704C3604F6D23DFDFCD8A9F7997B39911771793ABC792E00E92D663BA9');
+    expect(computeMac(EMPTY_SEED, DEVICE_ID, 'extensions.settings.test', value)).toBe(
+      '52104A704C3604F6D23DFDFCD8A9F7997B39911771793ABC792E00E92D663BA9',
+    );
   });
 
   test('matches a canonical super-MAC golden vector', () => {

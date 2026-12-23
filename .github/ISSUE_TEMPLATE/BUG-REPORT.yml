@@ -41,6 +41,7 @@ body:
       label: Operating System
       options:
         - Windows
+        - macOS
         - Linux
     validations:
       required: true
