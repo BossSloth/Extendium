@@ -34,6 +34,7 @@ export interface ContextMenu {
   Hide(): void;
   Show(): void;
   m_popupContextMenu: BasicPopup;
+  readonly visible: boolean;
 }
 
 export async function loadScript(
